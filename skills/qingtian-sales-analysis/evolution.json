@@ -1,0 +1,163 @@
+{
+  "skill_name": "qingtian-sales-analysis",
+  "version": "3.2.0",
+  "evolved_to": "3.3.0",
+  "evolution_date": "2026-01-28",
+  "session_context": "黄梦飞销售数据分析（1个月数据，264客户）+ 董安妮报告对比",
+  "issues_identified": [
+    {
+      "id": "ISSUE-008",
+      "category": "architecture",
+      "description": "主会话上下文过长时，一次性生成12章报告质量严重下降",
+      "impact": "黄梦飞报告缺失5个章节（第3、4、6、7、9章），仅502行 vs 董安妮688行",
+      "severity": "critical",
+      "root_cause": "Layer1→Layer2→Layer3→报告全在主会话执行，上下文已接近极限"
+    },
+    {
+      "id": "ISSUE-009",
+      "category": "architecture",
+      "description": "报告生成任务未使用子代理",
+      "impact": "主会话上下文污染，报告质量不稳定",
+      "severity": "high"
+    },
+    {
+      "id": "ISSUE-010",
+      "category": "workflow",
+      "description": "所有阶段都在主会话执行，未利用子代理分担",
+      "impact": "上下文膨胀，后期任务质量下降",
+      "severity": "high"
+    },
+    {
+      "id": "ISSUE-001",
+      "category": "workflow",
+      "description": "缺少开始前的用户引导确认环节",
+      "impact": "成交客户信息不完整，可能遗漏重要客户",
+      "severity": "high"
+    },
+    {
+      "id": "ISSUE-002",
+      "category": "workflow",
+      "description": "分析周期硬编码为'一周'",
+      "impact": "实际数据可能是多周/多月，报告命名和描述不准确",
+      "severity": "high"
+    },
+    {
+      "id": "ISSUE-003",
+      "category": "report",
+      "description": "核心大盘缺少新增客户统计",
+      "impact": "无法追踪客户增长趋势",
+      "severity": "medium"
+    },
+    {
+      "id": "ISSUE-004",
+      "category": "naming",
+      "description": "报告文件命名格式不规范",
+      "impact": "文件名不符合项目命名规范",
+      "severity": "medium"
+    },
+    {
+      "id": "ISSUE-005",
+      "category": "workflow",
+      "description": "一次性生成12大板块压力大，容易漏章节",
+      "impact": "报告不完整，需要多次修补",
+      "severity": "high"
+    },
+    {
+      "id": "ISSUE-006",
+      "category": "workflow",
+      "description": "分析完成后没有更新 references 文件",
+      "impact": "下次分析时剔除名单不准确",
+      "severity": "high"
+    },
+    {
+      "id": "ISSUE-007",
+      "category": "data_quality",
+      "description": "非目标客户在Layer 1未过滤",
+      "impact": "A级误判率高（本次49%）",
+      "severity": "medium"
+    }
+  ],
+  "fixes": [
+    {
+      "issue_id": "ISSUE-008",
+      "fix": "强制使用子代理生成报告",
+      "details": "报告生成必须委派给 category='writing' 子代理，确保上下文干净"
+    },
+    {
+      "issue_id": "ISSUE-009",
+      "fix": "引入子代理分工架构",
+      "details": "Layer2验证可用 category='quick' 并行处理，报告生成用 category='writing'"
+    },
+    {
+      "issue_id": "ISSUE-010",
+      "fix": "分阶段委派任务",
+      "details": "主会话只做协调和数据准备，具体分析和生成委派给子代理"
+    },
+    {
+      "issue_id": "ISSUE-001",
+      "fix": "新增 Phase 0: 用户引导确认环节",
+      "details": "在开始分析前必须确认：1.数据周期 2.成交客户 3.特殊排除客户"
+    },
+    {
+      "issue_id": "ISSUE-002",
+      "fix": "动态检测数据周期",
+      "details": "从Excel数据中提取日期范围，不再硬编码为'一周'"
+    },
+    {
+      "issue_id": "ISSUE-003",
+      "fix": "核心大盘增加新增客户指标",
+      "details": "新增：本次分析客户数、新增客户数、历史客户数、客户增长率"
+    },
+    {
+      "issue_id": "ISSUE-004",
+      "fix": "统一报告命名格式",
+      "details": "格式：青甜｜{起始日期}-{结束日期}-销售分析报告（{销售姓名}）.md"
+    },
+    {
+      "issue_id": "ISSUE-005",
+      "fix": "分3轮逐章生成报告",
+      "details": "第1轮:1-4章 第2轮:5-8章 第3轮:9-12章，每轮后检查完整性"
+    },
+    {
+      "issue_id": "ISSUE-006",
+      "fix": "收尾阶段增加 references 更新",
+      "details": "将本期成交客户移入历史成交，添加新发现的内部人员/非目标客户"
+    },
+    {
+      "issue_id": "ISSUE-007",
+      "fix": "Layer 1 增强非目标客户过滤",
+      "details": "新增过滤规则：修车/汽车服务、推销类账号、无关话题检测"
+    },
+    "Phase 0 工作流修正：必须先自动执行飞书获取和脚本预处理，完成后再向用户确认（不要过早询问）",
+    "智能识别优先：先自动识别需要排除的客户（内部人员、已成交），然后才找用户确认",
+    "飞书API失败容错：当配额超限时，继续完成其他自动化步骤，最后统一向用户确认成交数据",
+    "沉默客户提醒章节必须给出完整名单，不能只显示Top5后注明\"完整名单请见CRM\"",
+    "当用户反馈某人是内部人员时，需同时更新exclusion-lists.md和当前报告两处",
+    "报告模板不要包含使用说明、版本说明、结构概览表格等元信息，这些是给AI参考的，不应出现在最终报告中",
+    "报告标题应为\"[销售姓名]销售分析报告（日期范围）\"格式，不要写\"销售分析报告模板 vX.X\""
+  ],
+  "preferences": [
+    "分析前先与用户确认关键信息，不要直接开始",
+    "数据周期从实际数据中提取，不要假设是一周",
+    "报告命名必须遵循：青甜丨日期范围-销售分析报告（销售名）格式",
+    "逐章生成报告，每轮后检查完整性",
+    "分析完成后必须更新 references/exclusion-lists.md",
+    "【v3.3新增】报告生成必须委派给子代理（category='writing'）",
+    "【v3.3新增】主会话只做协调，具体任务委派给子代理",
+    "【v3.3新增】Layer2验证可并行委派多个子代理加速",
+    "用户期望AI先主动执行能自动化的部分，减少交互轮次",
+    "确认界面应包含AI已识别的问题，让用户只需确认/修正而非从头输入",
+    "沉默客户名单要包含：序号、客户名、上周意向强度、客户类型、建议话术",
+    "沉默客户分A级和B级两个表格，A级标红色警报今天跟进，B级标黄色警报本周内跟进",
+    "frontmatter中不需要version字段"
+  ],
+  "custom_prompts": {
+    "phase0_questions": [
+      "您提供的数据是哪个时间段的？（我会自动检测并请您确认）",
+      "这个周期内有没有新成交的客户？请列出客户名和成交金额",
+      "有没有需要特别排除的客户？（如内部人员、测试账号）"
+    ],
+    "report_completion_check": "请检查报告是否包含全部12个章节，无遗漏无占位符"
+  },
+  "last_updated": "2026-02-03T19:01:52.992050"
+}
