@@ -67,6 +67,11 @@ cd <markdown所在目录>
 - **Word 导出依赖 Pandoc**：本机已安装 `pandoc`，脚本会自动检查并给出缺失提示。
 - **PDF 字体与样式**：以脚本内 CSS 为准（已针对任务列表、嵌套列表、缩进做过适配）。
 
+## PDF 中文与迁移（避免乱码）
+
+- **字体随 skill 打包**：`doc-exporter/fonts/` 内已包含 **思源黑体 CN（Source Han Sans SC）**，字体采用 OFL 授权可自由分发。把整个 skill 目录复制到任意电脑即可正常导出中文 PDF。
+- **字体缺失时**：在 skill 的 `scripts` 下执行 `./setup_fonts.sh`，会尝试从系统字体目录复制；若系统也未安装，脚本会给出官方下载地址。详见 `fonts/README.md`。
+
 ## Word 导出样式对齐（重点）
 
 `md_to_docx.py` 默认会在导出后自动调整 Word 的样式（字体/行距/列表缩进），让它更接近 PDF 的最终版观感。

@@ -87,6 +87,49 @@ def extract_metadata(frontmatter: Dict, md_path: Path) -> Dict:
     return metadata
 
 
+def _fonts_dir() -> Path:
+    """Skill 根目录下的 fonts 目录，便于随 skill 迁移到其他电脑."""
+    return Path(__file__).resolve().parent.parent / "fonts"
+
+
+def _font_face_css() -> str:
+    """生成 @font-face，优先使用 skill/fonts 内字体（原版配套思源黑体 CN），避免迁移后中文乱码."""
+    cjk_family = "Source Han Sans SC"  # 原版配套字体名
+    fonts_dir = _fonts_dir()
+    # 优先：skill 内置思源黑体 CN（从本机提取，随 skill 迁移）
+    candidates = [
+        (fonts_dir / "思源黑体CN-Regular.otf", fonts_dir / "思源黑体CN-Bold.otf"),
+        (fonts_dir / "思源黑体CN-Normal.otf", fonts_dir / "思源黑体CN-Bold.otf"),
+        (Path.home() / "Library" / "Fonts" / "思源黑体CN-Regular.otf", Path.home() / "Library" / "Fonts" / "思源黑体CN-Bold.otf"),
+        (Path.home() / "Library" / "Fonts" / "思源黑体CN-Normal.otf", Path.home() / "Library" / "Fonts" / "思源黑体CN-Bold.otf"),
+        (Path.home() / "Library" / "Fonts" / "NotoSansCJKsc-Regular.otf", Path.home() / "Library" / "Fonts" / "NotoSansCJKsc-Bold.otf"),
+        (Path.home() / "Library" / "Fonts" / "NotoSansSC-VariableFont_wght.ttf", None),
+    ]
+    for reg_path, bold_path in candidates:
+        if reg_path.exists():
+            uri = reg_path.as_uri()
+            bold_face = ""
+            if bold_path and bold_path.exists():
+                bold_face = f"""
+@font-face {{
+    font-family: '{cjk_family}';
+    src: url('{bold_path.as_uri()}');
+    font-weight: 700;
+    font-style: normal;
+}}
+"""
+            return f"""
+@font-face {{
+    font-family: '{cjk_family}';
+    src: url('{uri}');
+    font-weight: 400;
+    font-style: normal;
+}}
+{bold_face}
+"""
+    return ""
+
+
 def build_css_styles(
     page_size: str = 'A4',
     margins: str = '2.5cm 2cm',
@@ -114,26 +157,28 @@ def build_css_styles(
     margin: {margin_top} {margin_right} {margin_bottom} {margin_left};
 """
     
+    font_face = _font_face_css()
+    cjk_stack = "'Source Han Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', sans-serif"
     if page_numbers:
-        page_rule += """    @bottom-center {
+        page_rule += f"""    @bottom-center {{
         content: counter(page) " / " counter(pages);
-        font-family: 'Heiti SC', 'SimHei', sans-serif;
+        font-family: {cjk_stack};
         font-size: 10pt;
         color: #666;
-    }
+    }}
 """
     
     page_rule += "}\n"
     
-    css = page_rule + """
-body {
-    font-family: 'Source Han Sans SC', 'Noto Sans CJK SC', sans-serif;
+    css = font_face + page_rule + f"""
+body {{
+    font-family: {cjk_stack};
     font-size: 12pt;
     line-height: 1.5;
     color: #000;
     width: 100%;
     counter-reset: page;
-}
+}}
 """
     
     if page_numbers:
