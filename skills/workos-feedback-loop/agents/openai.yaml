@@ -1,0 +1,4 @@
+interface:
+  display_name: "WorkOS 反馈开发闭环"
+  short_description: "准确分流反馈，同步指南并闭环人工验收"
+  default_prompt: "使用 $workos-feedback-loop 处理新建或更新的 WorkOS 反馈：还原真实问题、按风险分流，实施并同步受影响的使用指南，在授权发布和真实员工验收后结单。"
